@@ -34,43 +34,34 @@ type DesktopPreset struct {
 	SessionCmd []string
 }
 
-// DesktopPresets lists supported lightweight desktop environments for auto-install and launch.
+// DesktopPresets lists supported desktop environments for auto-install and launch.
 var DesktopPresets = []DesktopPreset{
 	{Label: "Nenhum"},
 	{
-		Label:      "XFCE",
-		Package:    "xfce4",
-		AptCmd:     aptInstallCmd("xfce4 xfce4-terminal dbus-x11 x11-xkb-utils"),
-		DnfCmd:     []string{"dnf", "install", "-y", "@xfce-desktop-environment", "dbus-x11", "setxkbmap"},
-		ApkCmd:     []string{"apk", "add", "--no-cache", "xfce4", "xfce4-terminal", "dbus", "setxkbmap"},
-		PacmanCmd:  []string{"pacman", "-Sy", "--noconfirm", "xfce4", "xfce4-terminal", "xorg-setxkbmap"},
-		SessionCmd: []string{"startxfce4"},
-	},
-	{
 		Label:      "LXQt",
 		Package:    "lxqt",
-		AptCmd:     aptInstallCmd("lxqt dbus-x11 x11-xkb-utils"),
-		DnfCmd:     []string{"dnf", "install", "-y", "@lxqt-desktop-environment", "dbus-x11", "setxkbmap"},
-		ApkCmd:     []string{"apk", "add", "--no-cache", "lxqt-desktop", "dbus", "setxkbmap"},
-		PacmanCmd:  []string{"pacman", "-Sy", "--noconfirm", "lxqt", "xorg-server", "xorg-setxkbmap"},
+		AptCmd:     aptInstallCmd("lxqt openbox qterminal pcmanfm-qt papirus-icon-theme fonts-noto-core fonts-dejavu-core locales dbus-x11 x11-xkb-utils"),
+		DnfCmd:     []string{"dnf", "install", "-y", "@lxqt-desktop-environment", "openbox", "qterminal", "papirus-icon-theme", "dbus-x11", "setxkbmap"},
+		ApkCmd:     []string{"apk", "add", "--no-cache", "lxqt-desktop", "openbox", "qterminal", "dbus", "setxkbmap"},
+		PacmanCmd:  []string{"pacman", "-Sy", "--noconfirm", "lxqt", "openbox", "qterminal", "papirus-icon-theme", "xorg-server", "xorg-setxkbmap"},
 		SessionCmd: []string{"startlxqt"},
 	},
 	{
 		Label:      "MATE",
 		Package:    "mate-desktop-environment",
-		AptCmd:     aptInstallCmd("mate-desktop-environment dbus-x11 x11-xkb-utils"),
-		DnfCmd:     []string{"dnf", "install", "-y", "@mate-desktop-environment", "dbus-x11", "setxkbmap"},
+		AptCmd:     aptInstallCmd("mate-desktop-environment mate-terminal papirus-icon-theme fonts-noto-core fonts-dejavu-core locales dbus-x11 x11-xkb-utils"),
+		DnfCmd:     []string{"dnf", "install", "-y", "@mate-desktop-environment", "mate-terminal", "papirus-icon-theme", "dbus-x11", "setxkbmap"},
 		ApkCmd:     []string{"apk", "add", "--no-cache", "mate-desktop-environment", "dbus", "setxkbmap"},
-		PacmanCmd:  []string{"pacman", "-Sy", "--noconfirm", "mate", "mate-extra", "xorg-setxkbmap"},
+		PacmanCmd:  []string{"pacman", "-Sy", "--noconfirm", "mate", "mate-extra", "papirus-icon-theme", "xorg-setxkbmap"},
 		SessionCmd: []string{"mate-session"},
 	},
 	{
 		Label:      "Openbox",
 		Package:    "openbox",
-		AptCmd:     aptInstallCmd("openbox xterm dbus-x11 x11-xkb-utils"),
-		DnfCmd:     []string{"dnf", "install", "-y", "openbox", "xterm", "dbus-x11", "setxkbmap"},
+		AptCmd:     aptInstallCmd("openbox obconf tint2 xterm papirus-icon-theme fonts-noto-core fonts-dejavu-core locales dbus-x11 x11-xkb-utils"),
+		DnfCmd:     []string{"dnf", "install", "-y", "openbox", "tint2", "xterm", "papirus-icon-theme", "dbus-x11", "setxkbmap"},
 		ApkCmd:     []string{"apk", "add", "--no-cache", "openbox", "xterm", "dbus", "setxkbmap"},
-		PacmanCmd:  []string{"pacman", "-Sy", "--noconfirm", "openbox", "xterm", "xorg-setxkbmap"},
+		PacmanCmd:  []string{"pacman", "-Sy", "--noconfirm", "openbox", "tint2", "xterm", "papirus-icon-theme", "xorg-setxkbmap"},
 		SessionCmd: []string{"openbox-session"},
 	},
 }
@@ -80,7 +71,8 @@ func aptInstallCmd(packages string) []string {
 		"export DEBIAN_FRONTEND=noninteractive DEBCONF_NONINTERACTIVE_SEEN=true TZ=Etc/UTC; "+
 			"dpkg --configure -a >/dev/null 2>&1 || true; "+
 			"apt-get -o DPkg::Lock::Timeout=60 update && "+
-			"apt-get -o DPkg::Lock::Timeout=60 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold install -y --no-install-recommends %s",
+			"apt-get -o DPkg::Lock::Timeout=60 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold install -y --no-install-recommends %s && "+
+			"if [ -f /etc/locale.gen ]; then sed -i 's/^# *pt_BR.UTF-8/pt_BR.UTF-8/' /etc/locale.gen && locale-gen pt_BR.UTF-8 >/dev/null 2>&1 || true; fi",
 		packages,
 	)
 	return []string{"sh", "-c", script}
@@ -221,6 +213,7 @@ func (r *Runtime) LaunchDesktop(ctx context.Context, containerName, desktopLabel
 		"exec", "-d",
 		"-e", "DISPLAY=" + display,
 		"-e", "NO_AT_BRIDGE=1",
+		"-e", "LIBGL_ALWAYS_SOFTWARE=1",
 		"-e", "LANG=" + lang,
 		"-e", "XKB_DEFAULT_MODEL=" + kbModel,
 		"-e", "XKB_DEFAULT_LAYOUT=" + kbLayout,

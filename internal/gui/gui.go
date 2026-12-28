@@ -274,7 +274,7 @@ func Run() error {
 			}
 		}
 		sel := widget.NewSelect(labels, nil)
-		sel.SetSelected("XFCE")
+		sel.SetSelected("LXQt")
 
 		installFirst := widget.NewCheck("Instalar interface se ainda não estiver instalada", nil)
 		installFirst.SetChecked(false)
@@ -726,12 +726,17 @@ func openTerminal(ctx context.Context, rt *engine.Runtime, name string, asRoot b
 	if asRoot {
 		execArgs = append(execArgs, "-u", "root")
 	}
-	for _, key := range []string{"TERM", "DISPLAY", "WAYLAND_DISPLAY", "XDG_RUNTIME_DIR"} {
+	for _, key := range []string{"DISPLAY", "WAYLAND_DISPLAY", "XDG_RUNTIME_DIR", "PULSE_SERVER", "XKB_DEFAULT_LAYOUT", "XKB_DEFAULT_MODEL"} {
 		if val := os.Getenv(key); val != "" {
 			execArgs = append(execArgs, "-e", key+"="+val)
 		}
 	}
-	execArgs = append(execArgs, name, "/bin/sh")
+	term := os.Getenv("TERM")
+	if term == "" || term == "dumb" {
+		term = "xterm-256color"
+	}
+	execArgs = append(execArgs, "-e", "TERM="+term, "-e", "LANG=C.UTF-8", "-e", "LC_ALL=C.UTF-8")
+	execArgs = append(execArgs, name, "sh", "-c", "if locale -a 2>/dev/null | grep -qi '^pt_br\\.utf'; then export LANG=pt_BR.UTF-8 LC_ALL=pt_BR.UTF-8; else export LANG=C.UTF-8 LC_ALL=C.UTF-8; fi; if command -v bash >/dev/null 2>&1; then exec bash -l; else exec sh; fi")
 
 	candidates := [][]string{
 		append([]string{"x-terminal-emulator", "-e"}, execArgs...),

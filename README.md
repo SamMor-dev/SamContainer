@@ -24,7 +24,7 @@ Construída em **Go**, com **Podman rootless**, **CLI**, **TUI** e **GUI nativa 
 | Recurso | Descrição |
 | :--- | :--- |
 | **Ambientes rootless** | `--network=host`, `--userns=keep-id`, `$HOME` compartilhada e integração opcional de vídeo (`X11/Wayland + /dev/dri`) e áudio (`PipeWire/PulseAudio + /dev/snd`). |
-| **Desktop isolado em janela** | Executa `XFCE`, `LXQt`, `MATE` ou `Openbox` em janela própria redimensionável (`Xephyr`), sem sobrepor painéis ou aplicativos do host e com D-Bus isolado (`dbus-run-session`). |
+| **Desktop isolado em janela** | Executa `LXQt`, `MATE` ou `Openbox` em janela própria redimensionável (`Xephyr`), sem sobrepor painéis ou aplicativos do host e com D-Bus isolado (`dbus-run-session`). |
 | **Suporte a ABNT2 e UTF-8** | Configura automaticamente o teclado brasileiro (`setxkbmap -model abnt2 -layout br`) nas sessões isoladas e repassa `LANG`, `LC_ALL`, `XKB_DEFAULT_MODEL` e `XKB_DEFAULT_LAYOUT`. |
 | **Auto-instalação sem travar** | Detecta `apt-get`, `dnf`, `apk` ou `pacman`, aplica flags não-interativas (`DEBIAN_FRONTEND=noninteractive`, `DPkg::Lock::Timeout=60`, `dpkg --configure -a`) e exibe progresso ao vivo no rodapé. |
 | **Apps nativos no menu do host** | Exporta arquivos XDG `.desktop` em `~/.local/share/applications/` em Go puro (sem scripts Bash). |
@@ -67,8 +67,8 @@ go build -o samcontainer-gui ./cmd/samcontainer-gui
 ./samcontainer list
 ./samcontainer enter dev-debian
 ./samcontainer enter --root dev-debian
-./samcontainer desktop dev-debian install XFCE
-./samcontainer desktop dev-debian launch XFCE
+./samcontainer desktop dev-debian install LXQt
+./samcontainer desktop dev-debian launch LXQt
 ./samcontainer export dev-debian GIMP gimp
 ./samcontainer stop dev-debian
 ./samcontainer rm dev-debian

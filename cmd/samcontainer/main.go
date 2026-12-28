@@ -137,7 +137,7 @@ func run(ctx context.Context, args []string) error {
 
 	case "desktop":
 		if len(args) != 4 {
-			return fmt.Errorf("usage: samcontainer desktop <container> <install|launch> <XFCE|LXQt|MATE|Openbox>")
+			return fmt.Errorf("usage: samcontainer desktop <container> <install|launch> <LXQt|MATE|Openbox>")
 		}
 		switch args[2] {
 		case "install":
@@ -153,7 +153,7 @@ func run(ctx context.Context, args []string) error {
 			fmt.Printf("launched %s in %s\n", args[3], args[1])
 			return nil
 		default:
-			return fmt.Errorf("usage: samcontainer desktop <container> <install|launch> <XFCE|LXQt|MATE|Openbox>")
+			return fmt.Errorf("usage: samcontainer desktop <container> <install|launch> <LXQt|MATE|Openbox>")
 		}
 
 	case "tui":
