@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="internal/assets/samcontainer.svg" width="96" height="96" alt="SamContainer Logo" />
+<img title="" src="/home/sam/Downloads/samprojects/SamContainer/internal/assets/samcontainer.svg" alt="SamContainer Logo" width="96" height="96" />
 
 # SamContainer
 
@@ -23,15 +23,15 @@ Construída em **Go**, com **Podman rootless**, **CLI**, **TUI** e **GUI nativa 
 
 ## Recursos principais
 
-| Recurso | Descrição |
-| :--- | :--- |
-| **Ambientes rootless** | `--network=host`, `--userns=keep-id`, `$HOME` compartilhada e integração opcional de vídeo (`X11/Wayland + /dev/dri`) e áudio (`PipeWire/PulseAudio + /dev/snd`). |
-| **Desktop isolado em janela** | Executa **LXQt** refinado com wallpaper SVG próprio em janela redimensionável (`Xephyr`), com opção de barra **WinXP-like** (padrão) ou **Win7-like**, sem sobrepor o host e com D-Bus isolado. |
-| **Suporte a ABNT2 e UTF-8** | Configura automaticamente o teclado brasileiro (`setxkbmap -model abnt2 -layout br`) nas sessões isoladas e repassa `LANG`, `LC_ALL`, `XKB_DEFAULT_MODEL` e `XKB_DEFAULT_LAYOUT`. |
-| **Auto-instalação sem travar** | Detecta `apt-get`, `dnf`, `apk` ou `pacman`, aplica flags não-interativas (`DEBIAN_FRONTEND=noninteractive`, `DPkg::Lock::Timeout=60`, `dpkg --configure -a`) e exibe progresso ao vivo no rodapé. |
-| **Apps nativos no menu do host** | Exporta arquivos XDG `.desktop` em `~/.local/share/applications/` em Go puro (sem scripts Bash). |
-| **Snapshot / Clone em 1 clique** | Gera imagem local via `podman commit` e inicia uma cópia isolada diretamente pela GUI. |
-| **CLI, TUI e GUI** | Três interfaces integradas sobre o mesmo motor `internal/engine`. |
+| Recurso                          | Descrição                                                                                                                                                                                          |
+|:-------------------------------- |:-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Ambientes rootless**           | `--network=host`, `--userns=keep-id`, `$HOME` compartilhada e integração opcional de vídeo (`X11/Wayland + /dev/dri`) e áudio (`PipeWire/PulseAudio + /dev/snd`).                                  |
+| **Desktop isolado em janela**    | Executa **LXQt** refinado com wallpaper SVG próprio em janela redimensionável (`Xephyr`), com opção de barra **WinXP-like** (padrão) ou **Win7-like**, sem sobrepor o host e com D-Bus isolado.    |
+| **Suporte a ABNT2 e UTF-8**      | Configura automaticamente o teclado brasileiro (`setxkbmap -model abnt2 -layout br`) nas sessões isoladas e repassa `LANG`, `LC_ALL`, `XKB_DEFAULT_MODEL` e `XKB_DEFAULT_LAYOUT`.                  |
+| **Auto-instalação sem travar**   | Detecta `apt-get`, `dnf`, `apk` ou `pacman`, aplica flags não-interativas (`DEBIAN_FRONTEND=noninteractive`, `DPkg::Lock::Timeout=60`, `dpkg --configure -a`) e exibe progresso ao vivo no rodapé. |
+| **Apps nativos no menu do host** | Exporta arquivos XDG `.desktop` em `~/.local/share/applications/` em Go puro (sem scripts Bash).                                                                                                   |
+| **Snapshot / Clone em 1 clique** | Gera imagem local via `podman commit` e inicia uma cópia isolada diretamente pela GUI.                                                                                                             |
+| **CLI, TUI e GUI**               | Três interfaces integradas sobre o mesmo motor `internal/engine`.                                                                                                                                  |
 
 ---
 
@@ -83,6 +83,23 @@ go build -o samcontainer-gui ./cmd/samcontainer-gui
 mkdir -p ~/.local/bin
 cp samcontainer samcontainer-gui ~/.local/bin/
 ```
+
+---
+
+## Imagens do SamContainer
+
+<details>
+<summary>Clique para expandir as capturas (GUI Fyne e desktop LXQt)</summary>
+
+<br>
+
+- **GUI em Fyne:**
+  ![SamContainer GUI](/home/sam/Downloads/samprojects/SamContainer/screenshots/SamContainerGUI.png)
+
+- **Ambiente gráfico (`dev-debian` com LXQt):**
+  ![SamContainer LXQt](/home/sam/Downloads/samprojects/SamContainer/screenshots/SamContainerDebian.png)
+
+</details>
 
 ---
 
