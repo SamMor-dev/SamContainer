@@ -275,13 +275,16 @@ func Run() error {
 		layoutSel := widget.NewSelect(engine.LXQtLayouts, nil)
 		layoutSel.SetSelected("WinXP")
 
-		layoutHint := canvas.NewText("WinXP: barra azul clássica (36px), janelas sem agrupar.", colMuted)
+		resSel := widget.NewSelect(engine.DesktopResolutions, nil)
+		resSel.SetSelected("1366x768")
+
+		layoutHint := canvas.NewText("WinXP: barra azul clássica (38px), janelas sem agrupar.", colMuted)
 		layoutHint.TextSize = 11
 		layoutSel.OnChanged = func(choice string) {
 			if choice == "Win7" {
-				layoutHint.Text = "Win7: barra escura translúcida (44px), superbar agrupada."
+				layoutHint.Text = "Win7: barra escura translúcida (46px), superbar agrupada."
 			} else {
-				layoutHint.Text = "WinXP: barra azul clássica (36px), janelas sem agrupar."
+				layoutHint.Text = "WinXP: barra azul clássica (38px), janelas sem agrupar."
 			}
 			layoutHint.Refresh()
 		}
@@ -293,6 +296,8 @@ func Run() error {
 			widget.NewLabel("Estilo da barra de tarefas (LXQt)"),
 			layoutSel,
 			layoutHint,
+			widget.NewLabel("Resolução widescreen (Xephyr)"),
+			resSel,
 			installFirst,
 		)
 
@@ -301,6 +306,7 @@ func Run() error {
 				return
 			}
 			selectedLayout := layoutSel.Selected
+			selectedRes := resSel.Selected
 			doInstall := installFirst.Checked
 			go func() {
 				if doInstall {
@@ -323,9 +329,9 @@ func Run() error {
 					}
 				}
 				fyne.Do(func() {
-					setStatus(fmt.Sprintf("Iniciando LXQt (%s) em %s...", selectedLayout, containerName), colAccent)
+					setStatus(fmt.Sprintf("Iniciando LXQt (%s, %s) em %s...", selectedLayout, selectedRes, containerName), colAccent)
 				})
-				if err := rt.LaunchDesktopWithLayout(ctx, containerName, "LXQt", selectedLayout); err != nil {
+				if err := rt.LaunchDesktopWithLayout(ctx, containerName, "LXQt", selectedLayout, selectedRes); err != nil {
 					fyne.Do(func() {
 						setStatus("Falha ao iniciar LXQt", colStopped)
 						dialog.ShowError(err, w)
@@ -333,11 +339,11 @@ func Run() error {
 					return
 				}
 				fyne.Do(func() {
-					setStatus(fmt.Sprintf("LXQt (%s) iniciado em %s", selectedLayout, containerName), colRunning)
+					setStatus(fmt.Sprintf("LXQt (%s, %s) iniciado em %s", selectedLayout, selectedRes, containerName), colRunning)
 				})
 			}()
 		}, w)
-		d.Resize(fyne.NewSize(460, 240))
+		d.Resize(fyne.NewSize(460, 310))
 		d.Show()
 	}
 

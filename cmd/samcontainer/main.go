@@ -136,16 +136,20 @@ func run(ctx context.Context, args []string) error {
 		return nil
 
 	case "desktop":
-		if len(args) < 3 || len(args) > 5 {
-			return fmt.Errorf("usage: samcontainer desktop <container> <install|launch> [LXQt] [WinXP|Win7]")
+		if len(args) < 3 || len(args) > 6 {
+			return fmt.Errorf("usage: samcontainer desktop <container> <install|launch> [LXQt] [WinXP|Win7] [1366x768]")
 		}
 		desktop := "LXQt"
 		if len(args) >= 4 {
 			desktop = args[3]
 		}
 		layout := "WinXP"
-		if len(args) == 5 {
+		if len(args) >= 5 {
 			layout = args[4]
+		}
+		resolution := "1366x768"
+		if len(args) == 6 {
+			resolution = args[5]
 		}
 		switch args[2] {
 		case "install":
@@ -155,13 +159,13 @@ func run(ctx context.Context, args []string) error {
 			fmt.Printf("installed %s in %s\n", desktop, args[1])
 			return nil
 		case "launch":
-			if err := rt.LaunchDesktopWithLayout(ctx, args[1], desktop, layout); err != nil {
+			if err := rt.LaunchDesktopWithLayout(ctx, args[1], desktop, layout, resolution); err != nil {
 				return err
 			}
-			fmt.Printf("launched %s (%s) in %s\n", desktop, layout, args[1])
+			fmt.Printf("launched %s (%s, %s) in %s\n", desktop, layout, resolution, args[1])
 			return nil
 		default:
-			return fmt.Errorf("usage: samcontainer desktop <container> <install|launch> [LXQt] [WinXP|Win7]")
+			return fmt.Errorf("usage: samcontainer desktop <container> <install|launch> [LXQt] [WinXP|Win7] [1366x768]")
 		}
 
 	case "tui":

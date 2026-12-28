@@ -54,12 +54,16 @@ var DesktopPresets = []DesktopPreset{
 // LXQtLayouts lists selectable Windows-inspired taskbar styles for LXQt.
 var LXQtLayouts = []string{"WinXP", "Win7"}
 
+// DesktopResolutions lists widescreen resolutions available for the isolated Xephyr window.
+var DesktopResolutions = []string{"1280x720", "1366x768", "1600x900", "1920x1080"}
+
 func aptInstallCmd(packages string) []string {
 	script := fmt.Sprintf(
 		"export DEBIAN_FRONTEND=noninteractive DEBCONF_NONINTERACTIVE_SEEN=true TZ=Etc/UTC; "+
 			"dpkg --configure -a >/dev/null 2>&1 || true; "+
 			"apt-get -o DPkg::Lock::Timeout=60 update && "+
 			"apt-get -o DPkg::Lock::Timeout=60 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold install -y --no-install-recommends %s && "+
+			"(apt-get -o DPkg::Lock::Timeout=60 install -y --no-install-recommends libqt6svg6 >/dev/null 2>&1 || apt-get -o DPkg::Lock::Timeout=60 install -y --no-install-recommends libqt5svg5 >/dev/null 2>&1 || true) && "+
 			"if [ -f /etc/locale.gen ]; then sed -i 's/^# *pt_BR.UTF-8/pt_BR.UTF-8/' /etc/locale.gen && locale-gen pt_BR.UTF-8 >/dev/null 2>&1 || true; fi",
 		packages,
 	)
@@ -120,14 +124,14 @@ func (r *Runtime) InstallDesktopWithProgress(ctx context.Context, containerName,
 }
 
 // LaunchDesktop starts the container's LXQt desktop session inside an isolated nested Xephyr window
-// using the default WinXP-like taskbar layout.
+// using the default WinXP-like taskbar layout and 1366x768 widescreen resolution.
 func (r *Runtime) LaunchDesktop(ctx context.Context, containerName, desktopLabel string) error {
-	return r.LaunchDesktopWithLayout(ctx, containerName, desktopLabel, "WinXP")
+	return r.LaunchDesktopWithLayout(ctx, containerName, desktopLabel, "WinXP", "1366x768")
 }
 
 // LaunchDesktopWithLayout starts LXQt inside an isolated nested Xephyr window with a chosen
-// Windows-inspired layout ("WinXP" or "Win7").
-func (r *Runtime) LaunchDesktopWithLayout(ctx context.Context, containerName, desktopLabel, layout string) error {
+// Windows-inspired layout ("WinXP" or "Win7") and widescreen resolution (e.g., "1366x768").
+func (r *Runtime) LaunchDesktopWithLayout(ctx context.Context, containerName, desktopLabel, layout, resolution string) error {
 	name := strings.TrimSpace(containerName)
 	if name == "" {
 		return fmt.Errorf("launch desktop: empty container name")
@@ -162,15 +166,21 @@ func (r *Runtime) LaunchDesktopWithLayout(ctx context.Context, containerName, de
 	display := ":" + strconv.Itoa(displayNum)
 	sockPath := filepath.Join("/tmp/.X11-unix", "X"+strconv.Itoa(displayNum))
 
+	resolution = strings.TrimSpace(resolution)
+	if resolution == "" {
+		resolution = "1366x768"
+	}
+
 	xephyrCmd := exec.Command(
 		xephyrPath,
 		display,
-		"-screen", "1280x720",
+		"-screen", resolution,
+		"-dpi", "96",
 		"-ac",
 		"-br",
 		"-noreset",
 		"-resizeable",
-		"-title", fmt.Sprintf("SamContainer - %s (%s)", name, preset.Label),
+		"-title", fmt.Sprintf("SamContainer - %s (%s %s %s)", name, preset.Label, layout, resolution),
 	)
 	if err := xephyrCmd.Start(); err != nil {
 		return fmt.Errorf("start Xephyr on %s: %w", display, err)
@@ -274,11 +284,11 @@ func (r *Runtime) configureLXQtLayout(ctx context.Context, containerName, layout
 	lxqtTheme := "light"
 	iconTheme := "Papirus"
 	panelBg := `@Variant(\0\0\0\x43\0\xff\xff\x24\x24\x5e\x5e\xdb\xdb\0\0)`
-	panelSize := 36
-	iconSize := 22
+	panelSize := 38
+	iconSize := 24
 	opacity := 100
 	buttonStyle := "IconText"
-	buttonWidth := 160
+	buttonWidth := 168
 	grouping := "false"
 	menuText := "Iniciar"
 
@@ -286,11 +296,11 @@ func (r *Runtime) configureLXQtLayout(ctx context.Context, containerName, layout
 		lxqtTheme = "dark"
 		iconTheme = "Papirus-Dark"
 		panelBg = `@Variant(\0\0\0\x43\0\xff\xff\x16\x16\x1a\x1a\x21\x21\0\0)`
-		panelSize = 44
-		iconSize = 28
-		opacity = 90
+		panelSize = 46
+		iconSize = 30
+		opacity = 92
 		buttonStyle = "Icon"
-		buttonWidth = 52
+		buttonWidth = 54
 		grouping = "true"
 		menuText = "Iniciar"
 	}
@@ -298,13 +308,15 @@ func (r *Runtime) configureLXQtLayout(ctx context.Context, containerName, layout
 	script := fmt.Sprintf(`set -e
 CFG="$HOME/.config/lxqt"
 PCMAN="$HOME/.config/pcmanfm-qt/lxqt"
-mkdir -p "$CFG" "$PCMAN"
+AUTO="$HOME/.config/autostart"
+mkdir -p "$CFG" "$PCMAN" "$AUTO"
 
 cat > "$CFG/lxqt.conf" <<'EOF'
 [General]
 __userfile__=true
 theme=%s
 icon_theme=%s
+icon_follow_color_scheme=false
 single_click_activate=false
 tool_button_style=ToolButtonTextBesideIcon
 
@@ -321,9 +333,14 @@ window_manager=openbox
 EOF
 
 cat > "$PCMAN/settings.conf" <<EOF
+[Behavior]
+ConfirmDelete=true
+SingleClick=false
+
 [Desktop]
 Wallpaper=$HOME/.config/lxqt/wallpaper.svg
-WallpaperMode=zoom
+WallpaperMode=stretch
+WallpaperDialogSplitterPos=200
 BgColor=#0f131a
 FgColor=#e2e8f0
 ShadowColor=#000000
@@ -333,6 +350,14 @@ SortOrder=ascending
 SortColumn=name
 CellWidth=104
 CellHeight=96
+EOF
+
+cat > "$AUTO/samcontainer-desktop.desktop" <<'EOF'
+[Desktop Entry]
+Type=Application
+Name=SamContainer Wallpaper
+Exec=pcmanfm-qt --desktop --profile=lxqt
+OnlyShowIn=LXQt;
 EOF
 
 cat > "$CFG/panel.conf" <<'EOF'
@@ -369,7 +394,9 @@ ownIcon=false
 
 [quicklaunch]
 type=quicklaunch
-apps\size=0
+apps\1\desktop=/usr/share/applications/pcmanfm-qt.desktop
+apps\2\desktop=/usr/share/applications/qterminal.desktop
+apps\size=2
 
 [taskbar]
 type=taskbar
