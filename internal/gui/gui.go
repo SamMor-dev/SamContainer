@@ -63,7 +63,7 @@ func Run() error {
 
 	var containers []engine.Container
 
-	counterText := canvas.NewText("carregando...", colMuted)
+	counterText := canvas.NewText("Carregando...", colMuted)
 	counterText.TextSize = 12
 
 	statusDot := canvas.NewCircle(colUnknown)
@@ -91,7 +91,7 @@ func Run() error {
 					active++
 				}
 			}
-			counterText.Text = fmt.Sprintf("%d ambiente(s) · %d ativo(s)", len(containers), active)
+			counterText.Text = fmt.Sprintf("%d ambiente(s) | %d ativo(s)", len(containers), active)
 		}
 		counterText.Refresh()
 		list.Refresh()
@@ -137,7 +137,7 @@ func Run() error {
 				if ver == "" {
 					ver = "ativo"
 				}
-				setStatus(fmt.Sprintf("Podman %s · %s", ver, mode), dot)
+				setStatus(fmt.Sprintf("Podman %s | %s", ver, mode), dot)
 			})
 		}()
 	}
@@ -285,7 +285,7 @@ func Run() error {
 			installFirst,
 		)
 
-		d := dialog.NewCustomConfirm(fmt.Sprintf("Desktop · %s", containerName), "Iniciar", "Cancelar", content, func(ok bool) {
+		d := dialog.NewCustomConfirm(fmt.Sprintf("Desktop - %s", containerName), "Iniciar", "Cancelar", content, func(ok bool) {
 			if !ok {
 				return
 			}
@@ -395,7 +395,7 @@ func Run() error {
 				return
 			}
 			tag := fmt.Sprintf("localhost/samcontainer-snap-%s:%s", dstName, time.Now().Format("20060102-150405"))
-			setStatus(fmt.Sprintf("Clonando %s → %s...", srcName, dstName), colCreated)
+			setStatus(fmt.Sprintf("Clonando %s -> %s...", srcName, dstName), colCreated)
 			go func() {
 				if err := rt.Snapshot(ctx, srcName, tag); err != nil {
 					fyne.Do(func() {
@@ -435,7 +435,7 @@ func Run() error {
 			lic.TextSize = 11
 			lic.TextStyle = fyne.TextStyle{Bold: true}
 
-			meta := canvas.NewText(fmt.Sprintf("%s · %s", author, note), colMuted)
+			meta := canvas.NewText(fmt.Sprintf("%s - %s", author, note), colMuted)
 			meta.TextSize = 11
 
 			top := container.NewHBox(n, layout.NewSpacer(), lic)
@@ -450,7 +450,7 @@ func Run() error {
 		headerSub := canvas.NewText("Alternativa clean-room, minimalista e permissiva ao Distrobox.", colMuted)
 		headerSub.TextSize = 12
 
-		integrity := widget.NewLabel("Licença MIT · © 2026 Sam Moreno\nImplementação 100% original em Go, sem scripts ou código copiado de projetos GPL/LGPL.")
+		integrity := widget.NewLabel("Licença MIT - (c) 2026 Sam Moreno\nImplementação original em Go, sem scripts ou código copiado de projetos GPL/LGPL.")
 		integrity.Wrapping = fyne.TextWrapWord
 
 		credits := container.NewVBox(
@@ -689,7 +689,7 @@ func Run() error {
 		container.NewCenter(statusDotWrap),
 		statusText,
 		layout.NewSpacer(),
-		canvas.NewText("MIT · rootless podman · snapshot 1-clique", colMuted),
+		canvas.NewText("MIT | Podman rootless | ABNT2", colMuted),
 	))
 	bottomBar := container.NewVBox(widget.NewSeparator(), footer)
 
@@ -752,7 +752,7 @@ func openTerminal(ctx context.Context, rt *engine.Runtime, name string, asRoot b
 		return nil
 	}
 
-	return fmt.Errorf("nenhum emulador de terminal encontrado no PATH")
+	return fmt.Errorf("nenhum emulador de terminal foi encontrado no PATH")
 }
 
 type minimalDarkTheme struct{}

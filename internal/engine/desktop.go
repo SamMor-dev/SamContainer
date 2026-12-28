@@ -40,37 +40,37 @@ var DesktopPresets = []DesktopPreset{
 	{
 		Label:      "XFCE",
 		Package:    "xfce4",
-		AptCmd:     aptInstallCmd("xfce4 xfce4-terminal dbus-x11"),
-		DnfCmd:     []string{"dnf", "install", "-y", "@xfce-desktop-environment", "dbus-x11"},
-		ApkCmd:     []string{"apk", "add", "--no-cache", "xfce4", "xfce4-terminal", "dbus"},
-		PacmanCmd:  []string{"pacman", "-Sy", "--noconfirm", "xfce4", "xfce4-terminal"},
+		AptCmd:     aptInstallCmd("xfce4 xfce4-terminal dbus-x11 x11-xkb-utils"),
+		DnfCmd:     []string{"dnf", "install", "-y", "@xfce-desktop-environment", "dbus-x11", "setxkbmap"},
+		ApkCmd:     []string{"apk", "add", "--no-cache", "xfce4", "xfce4-terminal", "dbus", "setxkbmap"},
+		PacmanCmd:  []string{"pacman", "-Sy", "--noconfirm", "xfce4", "xfce4-terminal", "xorg-setxkbmap"},
 		SessionCmd: []string{"startxfce4"},
 	},
 	{
 		Label:      "LXQt",
 		Package:    "lxqt",
-		AptCmd:     aptInstallCmd("lxqt dbus-x11"),
-		DnfCmd:     []string{"dnf", "install", "-y", "@lxqt-desktop-environment", "dbus-x11"},
-		ApkCmd:     []string{"apk", "add", "--no-cache", "lxqt-desktop", "dbus"},
-		PacmanCmd:  []string{"pacman", "-Sy", "--noconfirm", "lxqt", "xorg-server"},
+		AptCmd:     aptInstallCmd("lxqt dbus-x11 x11-xkb-utils"),
+		DnfCmd:     []string{"dnf", "install", "-y", "@lxqt-desktop-environment", "dbus-x11", "setxkbmap"},
+		ApkCmd:     []string{"apk", "add", "--no-cache", "lxqt-desktop", "dbus", "setxkbmap"},
+		PacmanCmd:  []string{"pacman", "-Sy", "--noconfirm", "lxqt", "xorg-server", "xorg-setxkbmap"},
 		SessionCmd: []string{"startlxqt"},
 	},
 	{
 		Label:      "MATE",
 		Package:    "mate-desktop-environment",
-		AptCmd:     aptInstallCmd("mate-desktop-environment dbus-x11"),
-		DnfCmd:     []string{"dnf", "install", "-y", "@mate-desktop-environment", "dbus-x11"},
-		ApkCmd:     []string{"apk", "add", "--no-cache", "mate-desktop-environment", "dbus"},
-		PacmanCmd:  []string{"pacman", "-Sy", "--noconfirm", "mate", "mate-extra"},
+		AptCmd:     aptInstallCmd("mate-desktop-environment dbus-x11 x11-xkb-utils"),
+		DnfCmd:     []string{"dnf", "install", "-y", "@mate-desktop-environment", "dbus-x11", "setxkbmap"},
+		ApkCmd:     []string{"apk", "add", "--no-cache", "mate-desktop-environment", "dbus", "setxkbmap"},
+		PacmanCmd:  []string{"pacman", "-Sy", "--noconfirm", "mate", "mate-extra", "xorg-setxkbmap"},
 		SessionCmd: []string{"mate-session"},
 	},
 	{
 		Label:      "Openbox",
 		Package:    "openbox",
-		AptCmd:     aptInstallCmd("openbox xterm dbus-x11"),
-		DnfCmd:     []string{"dnf", "install", "-y", "openbox", "xterm", "dbus-x11"},
-		ApkCmd:     []string{"apk", "add", "--no-cache", "openbox", "xterm", "dbus"},
-		PacmanCmd:  []string{"pacman", "-Sy", "--noconfirm", "openbox", "xterm"},
+		AptCmd:     aptInstallCmd("openbox xterm dbus-x11 x11-xkb-utils"),
+		DnfCmd:     []string{"dnf", "install", "-y", "openbox", "xterm", "dbus-x11", "setxkbmap"},
+		ApkCmd:     []string{"apk", "add", "--no-cache", "openbox", "xterm", "dbus", "setxkbmap"},
+		PacmanCmd:  []string{"pacman", "-Sy", "--noconfirm", "openbox", "xterm", "xorg-setxkbmap"},
 		SessionCmd: []string{"openbox-session"},
 	},
 }
@@ -173,7 +173,7 @@ func (r *Runtime) LaunchDesktop(ctx context.Context, containerName, desktopLabel
 		"-br",
 		"-noreset",
 		"-resizeable",
-		"-title", fmt.Sprintf("SamContainer · %s (%s)", name, preset.Label),
+		"-title", fmt.Sprintf("SamContainer - %s (%s)", name, preset.Label),
 	)
 	if err := xephyrCmd.Start(); err != nil {
 		return fmt.Errorf("start Xephyr on %s: %w", display, err)
@@ -185,9 +185,29 @@ func (r *Runtime) LaunchDesktop(ctx context.Context, containerName, desktopLabel
 	}
 
 	// Keep the desktop session isolated: use only the nested Xephyr DISPLAY,
-	// drop WAYLAND_DISPLAY, and isolate D-Bus when dbus-run-session is available.
-	args := []string{"exec", "-d", "-e", "DISPLAY=" + display, "-e", "NO_AT_BRIDGE=1"}
-	for _, key := range []string{"XDG_RUNTIME_DIR", "PULSE_SERVER"} {
+	// drop WAYLAND_DISPLAY, isolate D-Bus, and apply ABNT2 (br) keyboard layout.
+	lang := os.Getenv("LANG")
+	if strings.TrimSpace(lang) == "" {
+		lang = "pt_BR.UTF-8"
+	}
+	kbModel := os.Getenv("XKB_DEFAULT_MODEL")
+	if strings.TrimSpace(kbModel) == "" {
+		kbModel = "abnt2"
+	}
+	kbLayout := os.Getenv("XKB_DEFAULT_LAYOUT")
+	if strings.TrimSpace(kbLayout) == "" {
+		kbLayout = "br"
+	}
+
+	args := []string{
+		"exec", "-d",
+		"-e", "DISPLAY=" + display,
+		"-e", "NO_AT_BRIDGE=1",
+		"-e", "LANG=" + lang,
+		"-e", "XKB_DEFAULT_MODEL=" + kbModel,
+		"-e", "XKB_DEFAULT_LAYOUT=" + kbLayout,
+	}
+	for _, key := range []string{"XDG_RUNTIME_DIR", "PULSE_SERVER", "LC_ALL"} {
 		if val := os.Getenv(key); val != "" {
 			args = append(args, "-e", key+"="+val)
 		}
@@ -197,8 +217,9 @@ func (r *Runtime) LaunchDesktop(ctx context.Context, containerName, desktopLabel
 	session := strings.Join(preset.SessionCmd, " ")
 	isolatedScript := fmt.Sprintf(
 		"unset WAYLAND_DISPLAY DBUS_SESSION_BUS_ADDRESS; "+
+			"if command -v setxkbmap >/dev/null 2>&1; then setxkbmap -model %s -layout %s >/dev/null 2>&1 || true; fi; "+
 			"if command -v dbus-run-session >/dev/null 2>&1; then exec dbus-run-session -- %s; else exec %s; fi",
-		session, session,
+		kbModel, kbLayout, session, session,
 	)
 	args = append(args, "sh", "-c", isolatedScript)
 

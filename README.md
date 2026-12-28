@@ -1,25 +1,53 @@
+<div align="center">
+
 # SamContainer
 
-Alternativa clean-room, minimalista e permissiva (MIT) ao Distrobox, construída em Go com Podman rootless (`os/exec`), CLI, TUI e GUI em Fyne v2.
+**Alternativa clean-room, minimalista e permissiva (MIT) ao Distrobox**  
+Construída em **Go**, com **Podman rootless**, **CLI**, **TUI** e **GUI nativa em Fyne v2**.
 
-## Recursos
+<p>
+  <img alt="Go 1.22+" src="https://img.shields.io/badge/Go-1.22%2B-00ADD8?style=for-the-badge&logo=go&logoColor=white" />
+  <img alt="License MIT" src="https://img.shields.io/badge/License-MIT-22C55E?style=for-the-badge" />
+  <img alt="Podman Rootless" src="https://img.shields.io/badge/Podman-Rootless-892CA0?style=for-the-badge&logo=podman&logoColor=white" />
+  <img alt="Fyne v2" src="https://img.shields.io/badge/GUI-Fyne%20v2-3B82F6?style=for-the-badge" />
+  <img alt="Linux" src="https://img.shields.io/badge/Platform-Linux-FCC624?style=for-the-badge&logo=linux&logoColor=black" />
+  <img alt="Teclado ABNT2" src="https://img.shields.io/badge/Keyboard-ABNT2%20(BR)-16A34A?style=for-the-badge" />
+  <img alt="Clean-room" src="https://img.shields.io/badge/Code-Clean--room%20Go-0F172A?style=for-the-badge" />
+</p>
 
-- **Ambientes rootless isolados**: `--network=host`, `--userns=keep-id`, `$HOME` compartilhada e integração opcional de vídeo (`X11/Wayland + /dev/dri`) e áudio (`PipeWire/PulseAudio + /dev/snd`).
-- **Desktop isolado em janela (`Xephyr`)**: executa `XFCE`, `LXQt`, `MATE` ou `Openbox` dentro de uma janela redimensionável própria, sem sobrepor painéis ou apps do host e com D-Bus isolado (`dbus-run-session`).
-- **Auto-instalação sem travar**: detecta `apt-get`, `dnf`, `apk` ou `pacman` e instala a interface gráfica com flags não-interativas (`DEBIAN_FRONTEND=noninteractive`, `DPkg::Lock::Timeout=60`) e progresso ao vivo no rodapé.
-- **Exportar apps para o menu do host**: cria arquivos XDG `.desktop` em `~/.local/share/applications/` em Go puro (sem scripts bash).
-- **Snapshot / Clone em 1 clique**: salva o estado atual via `podman commit` e cria uma cópia isolada.
-- **CLI, TUI e GUI** integradas em um projeto enxuto.
+</div>
 
-## Requisitos
+---
 
-- Go 1.22+
-- Podman rootless (`podman`)
-- Para desktop isolado em janela: `xserver-xephyr` (`sudo apt install xserver-xephyr`)
+## Recursos principais
 
-## Build
+| Recurso | Descrição |
+| :--- | :--- |
+| **Ambientes rootless** | `--network=host`, `--userns=keep-id`, `$HOME` compartilhada e integração opcional de vídeo (`X11/Wayland + /dev/dri`) e áudio (`PipeWire/PulseAudio + /dev/snd`). |
+| **Desktop isolado em janela** | Executa `XFCE`, `LXQt`, `MATE` ou `Openbox` em janela própria redimensionável (`Xephyr`), sem sobrepor painéis ou aplicativos do host e com D-Bus isolado (`dbus-run-session`). |
+| **Suporte a ABNT2 e UTF-8** | Configura automaticamente o teclado brasileiro (`setxkbmap -model abnt2 -layout br`) nas sessões isoladas e repassa `LANG`, `LC_ALL`, `XKB_DEFAULT_MODEL` e `XKB_DEFAULT_LAYOUT`. |
+| **Auto-instalação sem travar** | Detecta `apt-get`, `dnf`, `apk` ou `pacman`, aplica flags não-interativas (`DEBIAN_FRONTEND=noninteractive`, `DPkg::Lock::Timeout=60`, `dpkg --configure -a`) e exibe progresso ao vivo no rodapé. |
+| **Apps nativos no menu do host** | Exporta arquivos XDG `.desktop` em `~/.local/share/applications/` em Go puro (sem scripts Bash). |
+| **Snapshot / Clone em 1 clique** | Gera imagem local via `podman commit` e inicia uma cópia isolada diretamente pela GUI. |
+| **CLI, TUI e GUI** | Três interfaces integradas sobre o mesmo motor `internal/engine`. |
+
+---
+
+## Requisitos (Debian / Ubuntu)
 
 ```bash
+sudo apt update
+sudo apt install -y git golang podman xserver-xephyr \
+  gcc libgl1-mesa-dev xorg-dev libxcursor-dev libxrandr-dev libxinerama-dev libxi-dev libxxf86vm-dev
+```
+
+## Clonar e compilar
+
+```bash
+git clone https://github.com/SamMor-dev/SamContainer.git
+cd SamContainer
+
+go mod download
 go build -o samcontainer ./cmd/samcontainer
 go build -o samcontainer-gui ./cmd/samcontainer-gui
 ```
@@ -27,10 +55,10 @@ go build -o samcontainer-gui ./cmd/samcontainer-gui
 ## Uso rápido
 
 ```bash
-# GUI
+# Interface gráfica (Fyne v2)
 ./samcontainer-gui
 
-# TUI
+# Interface de terminal (TUI)
 ./samcontainer tui
 
 # CLI
@@ -46,11 +74,20 @@ go build -o samcontainer-gui ./cmd/samcontainer-gui
 ./samcontainer rm dev-debian
 ```
 
-## Licença e Créditos
+### Instalação opcional no PATH do usuário
 
-- **SamContainer** — MIT License, © 2026 Sam Moreno
-- **Go (Standard Library)** — BSD 3-Clause License, The Go Authors
-- **Fyne v2** — BSD 3-Clause License, Fyne.io Developers
-- **Podman** — Apache License 2.0, Red Hat / Containers Organization (invocado externamente via `os/exec`)
+```bash
+mkdir -p ~/.local/bin
+cp samcontainer samcontainer-gui ~/.local/bin/
+```
 
-Implementação clean-room: nenhum código ou script GPL/LGPL foi copiado.
+---
+
+## Licença e Créditos Open Source
+
+- **SamContainer** - MIT License, (c) 2026 **Sam Moreno**
+- **Go (Standard Library)** - BSD 3-Clause License, *The Go Authors*
+- **Fyne v2** - BSD 3-Clause License, *Fyne.io Developers*
+- **Podman** - Apache License 2.0, *Red Hat / Containers Organization* (invocado externamente via `os/exec`)
+
+> Implementação **clean-room** em Go: nenhum código ou script GPL/LGPL foi copiado.

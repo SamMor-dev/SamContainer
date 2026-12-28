@@ -24,8 +24,8 @@ func Run() error {
 	reader := bufio.NewReader(os.Stdin)
 
 	for {
-		fmt.Println("\nSamContainer · Podman rootless")
-		fmt.Println("──────────────────────────────")
+		fmt.Println("\nSamContainer | Podman rootless")
+		fmt.Println("------------------------------")
 		containers, err := rt.List(ctx)
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "erro ao listar containers: %v\n", err)

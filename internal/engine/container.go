@@ -171,10 +171,13 @@ func (r *Runtime) Enter(ctx context.Context, spec EnterSpec) error {
 		args = append(args, "-u", "root")
 	}
 
-	for _, key := range []string{"TERM", "DISPLAY", "WAYLAND_DISPLAY", "XDG_RUNTIME_DIR", "PULSE_SERVER"} {
+	for _, key := range []string{"TERM", "DISPLAY", "WAYLAND_DISPLAY", "XDG_RUNTIME_DIR", "PULSE_SERVER", "LANG", "LC_ALL", "LC_CTYPE", "XKB_DEFAULT_LAYOUT", "XKB_DEFAULT_MODEL"} {
 		if val := os.Getenv(key); val != "" {
 			args = append(args, "-e", key+"="+val)
 		}
+	}
+	if os.Getenv("LANG") == "" && os.Getenv("LC_ALL") == "" {
+		args = append(args, "-e", "LANG=C.UTF-8")
 	}
 
 	command := spec.Command
