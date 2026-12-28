@@ -1,6 +1,6 @@
 <div align="center">
 
-<img title="" src="/home/sam/Downloads/samprojects/SamContainer/internal/assets/samcontainer.svg" alt="SamContainer Logo" width="96" height="96" />
+<img title="" src="/internal/assets/samcontainer.svg" alt="SamContainer Logo" width="96" height="96" />
 
 # SamContainer
 
