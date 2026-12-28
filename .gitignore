@@ -1,0 +1,10 @@
+# Binários compilados
+/samcontainer
+/samcontainer-gui
+
+# Arquivos temporários e de editor
+*.tmp
+*.log
+.DS_Store
+.vscode/
+.idea/
