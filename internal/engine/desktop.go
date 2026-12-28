@@ -161,6 +161,17 @@ func (r *Runtime) LaunchDesktop(ctx context.Context, containerName, desktopLabel
 		return err
 	}
 
+	// Fail early with a clear message if the desktop session binary is not installed yet.
+	sessionBin := preset.SessionCmd[0]
+	if !r.hasCommandInContainer(ctx, name, sessionBin) {
+		return fmt.Errorf("%s não está instalado em %q — marque \"Instalar interface\" ao iniciar", preset.Label, name)
+	}
+
+	// Verify /tmp/.X11-unix is available inside the container before opening Xephyr.
+	if _, err := r.Run(ctx, "exec", name, "test", "-d", "/tmp/.X11-unix"); err != nil {
+		return fmt.Errorf("integração gráfica (X11) não está ativa em %q — recrie o ambiente com \"Integração gráfica\" marcada", name)
+	}
+
 	displayNum := findFreeDisplay(2)
 	display := ":" + strconv.Itoa(displayNum)
 	sockPath := filepath.Join("/tmp/.X11-unix", "X"+strconv.Itoa(displayNum))
@@ -184,8 +195,15 @@ func (r *Runtime) LaunchDesktop(ctx context.Context, containerName, desktopLabel
 		return fmt.Errorf("Xephyr display %s did not become ready: %w", display, err)
 	}
 
+	// Verify the nested socket is visible inside the container.
+	if _, err := r.Run(ctx, "exec", name, "test", "-S", sockPath); err != nil {
+		_ = xephyrCmd.Process.Kill()
+		return fmt.Errorf("socket %s não ficou visível dentro de %q — recrie o ambiente com \"Integração gráfica\" marcada", sockPath, name)
+	}
+
 	// Keep the desktop session isolated: use only the nested Xephyr DISPLAY,
-	// drop WAYLAND_DISPLAY, isolate D-Bus, and apply ABNT2 (br) keyboard layout.
+	// drop WAYLAND_DISPLAY/XAUTHORITY/DBUS_SESSION_BUS_ADDRESS, use a private
+	// XDG_RUNTIME_DIR, and apply ABNT2 (br) keyboard layout.
 	lang := os.Getenv("LANG")
 	if strings.TrimSpace(lang) == "" {
 		lang = "pt_BR.UTF-8"
@@ -207,25 +225,36 @@ func (r *Runtime) LaunchDesktop(ctx context.Context, containerName, desktopLabel
 		"-e", "XKB_DEFAULT_MODEL=" + kbModel,
 		"-e", "XKB_DEFAULT_LAYOUT=" + kbLayout,
 	}
-	for _, key := range []string{"XDG_RUNTIME_DIR", "PULSE_SERVER", "LC_ALL"} {
+	for _, key := range []string{"PULSE_SERVER", "LC_ALL"} {
 		if val := os.Getenv(key); val != "" {
 			args = append(args, "-e", key+"="+val)
 		}
 	}
 	args = append(args, name)
 
+	logPath := "/tmp/samcontainer-desktop-" + sanitizeSlug(name) + ".log"
 	session := strings.Join(preset.SessionCmd, " ")
 	isolatedScript := fmt.Sprintf(
-		"unset WAYLAND_DISPLAY DBUS_SESSION_BUS_ADDRESS; "+
+		"unset WAYLAND_DISPLAY XAUTHORITY DBUS_SESSION_BUS_ADDRESS SESSION_MANAGER; "+
+			"export XDG_RUNTIME_DIR=\"/tmp/samcontainer-run-$(id -u)\"; "+
+			"mkdir -p \"$XDG_RUNTIME_DIR\" && chmod 700 \"$XDG_RUNTIME_DIR\"; "+
 			"if command -v setxkbmap >/dev/null 2>&1; then setxkbmap -model %s -layout %s >/dev/null 2>&1 || true; fi; "+
-			"if command -v dbus-run-session >/dev/null 2>&1; then exec dbus-run-session -- %s; else exec %s; fi",
-		kbModel, kbLayout, session, session,
+			"if command -v dbus-run-session >/dev/null 2>&1; then exec dbus-run-session -- %s >%s 2>&1; else exec %s >%s 2>&1; fi",
+		kbModel, kbLayout, session, logPath, session, logPath,
 	)
 	args = append(args, "sh", "-c", isolatedScript)
 
 	if _, err := r.Run(ctx, args...); err != nil {
 		_ = xephyrCmd.Process.Kill()
 		return fmt.Errorf("launch %s in %q on %s: %w", preset.Label, name, display, err)
+	}
+
+	// Give the session a brief moment and report the log if it crashed immediately.
+	time.Sleep(1200 * time.Millisecond)
+	if out, err := r.Run(ctx, "exec", name, "sh", "-c", "pgrep -f "+sessionBin+" >/dev/null 2>&1 || tail -n 10 "+logPath); err == nil {
+		if msg := strings.TrimSpace(string(out)); msg != "" {
+			return fmt.Errorf("%s encerrou ao iniciar (log: %s):\n%s", preset.Label, logPath, msg)
+		}
 	}
 	return nil
 }
