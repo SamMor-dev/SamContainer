@@ -272,11 +272,11 @@ func (r *Runtime) LaunchDesktopWithLayout(ctx context.Context, containerName, de
 }
 
 // configureLXQtLayout writes a WinXP-like or Win7-like bottom taskbar, theme,
-// and the embedded SamContainer SVG wallpaper for LXQt inside the container.
+// and the embedded SamContainer PNG wallpaper for LXQt inside the container.
 func (r *Runtime) configureLXQtLayout(ctx context.Context, containerName, layout string) error {
-	// Write the SVG wallpaper directly via stdin to avoid shell escaping issues.
-	writeWp := exec.CommandContext(ctx, r.binary(), "exec", "-i", containerName, "sh", "-c", `mkdir -p "$HOME/.config/lxqt" && cat > "$HOME/.config/lxqt/wallpaper.svg"`)
-	writeWp.Stdin = bytes.NewReader(assets.WallpaperSVG)
+	// Write the pre-rendered PNG wallpaper directly via stdin (zero SVG plugin required).
+	writeWp := exec.CommandContext(ctx, r.binary(), "exec", "-i", containerName, "sh", "-c", `mkdir -p "$HOME/.config/lxqt" && cat > "$HOME/.config/lxqt/wallpaper.png"`)
+	writeWp.Stdin = bytes.NewReader(assets.WallpaperPNG)
 	_ = writeWp.Run()
 
 	isWin7 := strings.EqualFold(strings.TrimSpace(layout), "Win7")
@@ -338,7 +338,7 @@ ConfirmDelete=true
 SingleClick=false
 
 [Desktop]
-Wallpaper=$HOME/.config/lxqt/wallpaper.svg
+Wallpaper=$HOME/.config/lxqt/wallpaper.png
 WallpaperMode=stretch
 WallpaperDialogSplitterPos=200
 BgColor=#0f131a
