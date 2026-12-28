@@ -209,11 +209,19 @@ func (r *Runtime) LaunchDesktop(ctx context.Context, containerName, desktopLabel
 		kbLayout = "br"
 	}
 
+	// Apply polished Windows-like configuration for LXQt on launch.
+	if strings.EqualFold(preset.Label, "LXQt") {
+		_ = r.configureLXQtWindowsLike(ctx, name)
+	}
+
 	args := []string{
 		"exec", "-d",
 		"-e", "DISPLAY=" + display,
 		"-e", "NO_AT_BRIDGE=1",
 		"-e", "LIBGL_ALWAYS_SOFTWARE=1",
+		"-e", "QT_QPA_PLATFORM=xcb",
+		"-e", "QT_X11_NO_MITSHM=1",
+		"-e", "GDK_BACKEND=x11",
 		"-e", "LANG=" + lang,
 		"-e", "XKB_DEFAULT_MODEL=" + kbModel,
 		"-e", "XKB_DEFAULT_LAYOUT=" + kbLayout,
@@ -225,15 +233,18 @@ func (r *Runtime) LaunchDesktop(ctx context.Context, containerName, desktopLabel
 	}
 	args = append(args, name)
 
-	logPath := "/tmp/samcontainer-desktop-" + sanitizeSlug(name) + ".log"
+	slug := sanitizeSlug(name)
+	logPath := "/tmp/samcontainer-desktop-" + slug + ".log"
+	pidPath := "/tmp/samcontainer-desktop-" + slug + ".pid"
 	session := strings.Join(preset.SessionCmd, " ")
 	isolatedScript := fmt.Sprintf(
-		"unset WAYLAND_DISPLAY XAUTHORITY DBUS_SESSION_BUS_ADDRESS SESSION_MANAGER; "+
+		"echo $$ >%s; "+
+			"unset WAYLAND_DISPLAY XAUTHORITY DBUS_SESSION_BUS_ADDRESS SESSION_MANAGER; "+
 			"export XDG_RUNTIME_DIR=\"/tmp/samcontainer-run-$(id -u)\"; "+
 			"mkdir -p \"$XDG_RUNTIME_DIR\" && chmod 700 \"$XDG_RUNTIME_DIR\"; "+
 			"if command -v setxkbmap >/dev/null 2>&1; then setxkbmap -model %s -layout %s >/dev/null 2>&1 || true; fi; "+
 			"if command -v dbus-run-session >/dev/null 2>&1; then exec dbus-run-session -- %s >%s 2>&1; else exec %s >%s 2>&1; fi",
-		kbModel, kbLayout, session, logPath, session, logPath,
+		pidPath, kbModel, kbLayout, session, logPath, session, logPath,
 	)
 	args = append(args, "sh", "-c", isolatedScript)
 
@@ -242,14 +253,106 @@ func (r *Runtime) LaunchDesktop(ctx context.Context, containerName, desktopLabel
 		return fmt.Errorf("launch %s in %q on %s: %w", preset.Label, name, display, err)
 	}
 
-	// Give the session a brief moment and report the log if it crashed immediately.
-	time.Sleep(1200 * time.Millisecond)
-	if out, err := r.Run(ctx, "exec", name, "sh", "-c", "pgrep -f "+sessionBin+" >/dev/null 2>&1 || tail -n 10 "+logPath); err == nil {
+	// Verify the exact launcher PID is still alive (no false positives from missing pgrep).
+	time.Sleep(1500 * time.Millisecond)
+	checkScript := fmt.Sprintf(
+		"if [ -f %s ] && kill -0 \"$(cat %s)\" 2>/dev/null; then exit 0; fi; tail -n 12 %s 2>/dev/null || true",
+		pidPath, pidPath, logPath,
+	)
+	if out, err := r.Run(ctx, "exec", name, "sh", "-c", checkScript); err == nil {
 		if msg := strings.TrimSpace(string(out)); msg != "" {
 			return fmt.Errorf("%s encerrou ao iniciar (log: %s):\n%s", preset.Label, logPath, msg)
 		}
 	}
 	return nil
+}
+
+// configureLXQtWindowsLike writes a clean Windows-like bottom taskbar and dark theme config
+// for LXQt inside the container (~/.config/lxqt/).
+func (r *Runtime) configureLXQtWindowsLike(ctx context.Context, containerName string) error {
+	script := `set -e
+CFG="$HOME/.config/lxqt"
+mkdir -p "$CFG"
+
+cat > "$CFG/lxqt.conf" <<'EOF'
+[General]
+__userfile__=true
+theme=dark
+icon_theme=Papirus-Dark
+single_click_activate=false
+tool_button_style=ToolButtonTextBesideIcon
+
+[Qt]
+font="Noto Sans,10,-1,5,50,0,0,0,0,0"
+style=Fusion
+doubleClickInterval=400
+EOF
+
+cat > "$CFG/session.conf" <<'EOF'
+[General]
+__userfile__=true
+window_manager=openbox
+EOF
+
+cat > "$CFG/panel.conf" <<'EOF'
+[General]
+__userfile__=true
+panels=panel1
+
+[panel1]
+alignment=0
+animation-duration=0
+background-color=@Variant(\0\0\0\x43\0\xff\xff\x18\x18\x1b\x1b\x20\x20\0\0)
+background-image=
+desktop=0
+font-color=@Variant(\0\0\0\x43\0\xff\xff\xec\xec\xef\xef\xf4\xf4\0\0)
+hidable=false
+iconSize=24
+lineCount=1
+lockPanel=true
+opacity=96
+panelSize=42
+plugins=mainmenu, quicklaunch, taskbar, tray, statusnotifier, clock
+position=Bottom
+reserve-space=true
+show-delay=0
+visible-margin=true
+width=100
+width-percent=true
+
+[mainmenu]
+type=mainmenu
+text=Iniciar
+showText=true
+ownIcon=false
+
+[quicklaunch]
+type=quicklaunch
+apps\size=0
+
+[taskbar]
+type=taskbar
+buttonStyle=IconText
+buttonWidth=180
+closeOnMiddleClick=true
+groupingEnabled=true
+showOnlyCurrentScreenTasks=false
+
+[tray]
+type=tray
+
+[statusnotifier]
+type=statusnotifier
+
+[clock]
+type=worldclock
+formatType=short-timeonly
+showDate=true
+dateFormatType=iso
+EOF
+`
+	_, err := r.Run(ctx, "exec", containerName, "sh", "-c", script)
+	return err
 }
 
 func findFreeDisplay(start int) int {
