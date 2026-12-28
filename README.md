@@ -94,10 +94,10 @@ cp samcontainer samcontainer-gui ~/.local/bin/
 <br>
 
 - **GUI em Fyne:**
-  ![SamContainer GUI](/home/sam/Downloads/samprojects/SamContainer/screenshots/SamContainerGUI.png)
+  ![SamContainer GUI](/screenshots/SamContainerGUI.png)
 
 - **Ambiente gráfico (`dev-debian` com LXQt):**
-  ![SamContainer LXQt](/home/sam/Downloads/samprojects/SamContainer/screenshots/SamContainerDebian.png)
+  ![SamContainer LXQt](/screenshots/SamContainerDebian.png)
 
 </details>
 
