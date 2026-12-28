@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-label="SamContainer Logo">
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1E2430"/>
+      <stop offset="100%" stop-color="#0F131A"/>
+    </linearGradient>
+    <linearGradient id="topFace" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#60A5FA"/>
+      <stop offset="100%" stop-color="#38BDF8"/>
+    </linearGradient>
+    <linearGradient id="leftFace" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#3B82F6"/>
+      <stop offset="100%" stop-color="#1D4ED8"/>
+    </linearGradient>
+    <linearGradient id="rightFace" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0EA5E9"/>
+      <stop offset="100%" stop-color="#0369A1"/>
+    </linearGradient>
+    <filter id="glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="8" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- Rounded dark container badge -->
+  <rect x="14" y="14" width="228" height="228" rx="52" fill="url(#bgGrad)" stroke="#2E3646" stroke-width="4"/>
+
+  <!-- Subtle inner highlight -->
+  <rect x="26" y="26" width="204" height="204" rx="42" fill="none" stroke="#3B82F6" stroke-opacity="0.16" stroke-width="2"/>
+
+  <!-- Isometric container cube -->
+  <g filter="url(#glow)" transform="translate(0, 4)">
+    <!-- Top face -->
+    <polygon points="128,54 196,93 128,132 60,93" fill="url(#topFace)"/>
+    <!-- Left face -->
+    <polygon points="60,93 128,132 128,202 60,163" fill="url(#leftFace)"/>
+    <!-- Right face -->
+    <polygon points="196,93 128,132 128,202 196,163" fill="url(#rightFace)"/>
+    <!-- Clean inner seam lines -->
+    <polyline points="60,93 128,132 196,93" fill="none" stroke="#E0F2FE" stroke-opacity="0.6" stroke-width="2.5" stroke-linejoin="round"/>
+    <line x1="128" y1="132" x2="128" y2="202" stroke="#E0F2FE" stroke-opacity="0.45" stroke-width="2.5"/>
+    <!-- Container latch accent bars -->
+    <line x1="78" y1="122" x2="78" y2="156" stroke="#DBEAFE" stroke-opacity="0.55" stroke-width="5" stroke-linecap="round"/>
+    <line x1="96" y1="132" x2="96" y2="166" stroke="#DBEAFE" stroke-opacity="0.55" stroke-width="5" stroke-linecap="round"/>
+    <line x1="160" y1="132" x2="160" y2="166" stroke="#BAE6FD" stroke-opacity="0.5" stroke-width="5" stroke-linecap="round"/>
+    <line x1="178" y1="122" x2="178" y2="156" stroke="#BAE6FD" stroke-opacity="0.5" stroke-width="5" stroke-linecap="round"/>
+  </g>
+</svg>

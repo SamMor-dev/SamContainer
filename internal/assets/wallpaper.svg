@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" width="1920" height="1080">
+  <defs>
+    <radialGradient id="mainBg" cx="50%" cy="46%" r="70%">
+      <stop offset="0%" stop-color="#172033"/>
+      <stop offset="55%" stop-color="#10151F"/>
+      <stop offset="100%" stop-color="#090C12"/>
+    </radialGradient>
+    <radialGradient id="blueAura" cx="50%" cy="45%" r="32%">
+      <stop offset="0%" stop-color="#3B82F6" stop-opacity="0.22"/>
+      <stop offset="60%" stop-color="#0EA5E9" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#0EA5E9" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="wTop" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#60A5FA"/>
+      <stop offset="100%" stop-color="#38BDF8"/>
+    </linearGradient>
+    <linearGradient id="wLeft" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#3B82F6"/>
+      <stop offset="100%" stop-color="#1D4ED8"/>
+    </linearGradient>
+    <linearGradient id="wRight" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0EA5E9"/>
+      <stop offset="100%" stop-color="#0369A1"/>
+    </linearGradient>
+    <pattern id="grid" width="64" height="64" patternUnits="userSpaceOnUse">
+      <path d="M 64 0 L 0 0 0 64" fill="none" stroke="#94A3B8" stroke-opacity="0.045" stroke-width="1"/>
+    </pattern>
+  </defs>
+
+  <rect width="1920" height="1080" fill="url(#mainBg)"/>
+  <rect width="1920" height="1080" fill="url(#grid)"/>
+  <rect width="1920" height="1080" fill="url(#blueAura)"/>
+
+  <!-- Subtle diagonal geometric ribbons -->
+  <path d="M0,880 Q520,760 1040,860 T1920,780 L1920,1080 L0,1080 Z" fill="#0EA5E9" fill-opacity="0.035"/>
+  <path d="M0,940 Q620,820 1200,930 T1920,860 L1920,1080 L0,1080 Z" fill="#3B82F6" fill-opacity="0.04"/>
+
+  <!-- Centered minimalist emblem -->
+  <g transform="translate(832, 340)">
+    <rect x="0" y="0" width="256" height="256" rx="56" fill="#131926" fill-opacity="0.72" stroke="#334155" stroke-opacity="0.55" stroke-width="2"/>
+    <g transform="translate(0, 4)">
+      <polygon points="128,54 196,93 128,132 60,93" fill="url(#wTop)" fill-opacity="0.92"/>
+      <polygon points="60,93 128,132 128,202 60,163" fill="url(#wLeft)" fill-opacity="0.92"/>
+      <polygon points="196,93 128,132 128,202 196,163" fill="url(#wRight)" fill-opacity="0.92"/>
+      <polyline points="60,93 128,132 196,93" fill="none" stroke="#E0F2FE" stroke-opacity="0.55" stroke-width="2.5" stroke-linejoin="round"/>
+      <line x1="128" y1="132" x2="128" y2="202" stroke="#E0F2FE" stroke-opacity="0.4" stroke-width="2.5"/>
+    </g>
+  </g>
+
+  <text x="960" y="655" text-anchor="middle" font-family="Noto Sans, DejaVu Sans, sans-serif" font-size="38" font-weight="600" letter-spacing="4" fill="#E2E8F0" fill-opacity="0.88">SAMCONTAINER</text>
+  <text x="960" y="692" text-anchor="middle" font-family="Noto Sans, DejaVu Sans, sans-serif" font-size="16" letter-spacing="2" fill="#94A3B8" fill-opacity="0.72">ROOTLESS LINUX WORKSPACE</text>
+</svg>

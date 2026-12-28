@@ -4,6 +4,7 @@
 package engine
 
 import (
+	"bytes"
 	"context"
 	"fmt"
 	"os"
@@ -12,6 +13,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"samcontainer/internal/assets"
 )
 
 // ExportAppSpec describes an application inside a container to expose in the host app menu.
@@ -34,7 +37,7 @@ type DesktopPreset struct {
 	SessionCmd []string
 }
 
-// DesktopPresets lists supported desktop environments for auto-install and launch.
+// DesktopPresets lists the supported desktop environment (refined LXQt only).
 var DesktopPresets = []DesktopPreset{
 	{Label: "Nenhum"},
 	{
@@ -46,25 +49,10 @@ var DesktopPresets = []DesktopPreset{
 		PacmanCmd:  []string{"pacman", "-Sy", "--noconfirm", "lxqt", "openbox", "qterminal", "papirus-icon-theme", "xorg-server", "xorg-setxkbmap"},
 		SessionCmd: []string{"startlxqt"},
 	},
-	{
-		Label:      "MATE",
-		Package:    "mate-desktop-environment",
-		AptCmd:     aptInstallCmd("mate-desktop-environment mate-terminal papirus-icon-theme fonts-noto-core fonts-dejavu-core locales dbus-x11 x11-xkb-utils"),
-		DnfCmd:     []string{"dnf", "install", "-y", "@mate-desktop-environment", "mate-terminal", "papirus-icon-theme", "dbus-x11", "setxkbmap"},
-		ApkCmd:     []string{"apk", "add", "--no-cache", "mate-desktop-environment", "dbus", "setxkbmap"},
-		PacmanCmd:  []string{"pacman", "-Sy", "--noconfirm", "mate", "mate-extra", "papirus-icon-theme", "xorg-setxkbmap"},
-		SessionCmd: []string{"mate-session"},
-	},
-	{
-		Label:      "Openbox",
-		Package:    "openbox",
-		AptCmd:     aptInstallCmd("openbox obconf tint2 xterm papirus-icon-theme fonts-noto-core fonts-dejavu-core locales dbus-x11 x11-xkb-utils"),
-		DnfCmd:     []string{"dnf", "install", "-y", "openbox", "tint2", "xterm", "papirus-icon-theme", "dbus-x11", "setxkbmap"},
-		ApkCmd:     []string{"apk", "add", "--no-cache", "openbox", "xterm", "dbus", "setxkbmap"},
-		PacmanCmd:  []string{"pacman", "-Sy", "--noconfirm", "openbox", "tint2", "xterm", "papirus-icon-theme", "xorg-setxkbmap"},
-		SessionCmd: []string{"openbox-session"},
-	},
 }
+
+// LXQtLayouts lists selectable Windows-inspired taskbar styles for LXQt.
+var LXQtLayouts = []string{"WinXP", "Win7"}
 
 func aptInstallCmd(packages string) []string {
 	script := fmt.Sprintf(
@@ -131,9 +119,15 @@ func (r *Runtime) InstallDesktopWithProgress(ctx context.Context, containerName,
 	return nil
 }
 
-// LaunchDesktop starts the container's desktop session inside an isolated nested Xephyr window
-// so it never overlaps the host desktop panels, window manager, or apps.
+// LaunchDesktop starts the container's LXQt desktop session inside an isolated nested Xephyr window
+// using the default WinXP-like taskbar layout.
 func (r *Runtime) LaunchDesktop(ctx context.Context, containerName, desktopLabel string) error {
+	return r.LaunchDesktopWithLayout(ctx, containerName, desktopLabel, "WinXP")
+}
+
+// LaunchDesktopWithLayout starts LXQt inside an isolated nested Xephyr window with a chosen
+// Windows-inspired layout ("WinXP" or "Win7").
+func (r *Runtime) LaunchDesktopWithLayout(ctx context.Context, containerName, desktopLabel, layout string) error {
 	name := strings.TrimSpace(containerName)
 	if name == "" {
 		return fmt.Errorf("launch desktop: empty container name")
@@ -211,7 +205,7 @@ func (r *Runtime) LaunchDesktop(ctx context.Context, containerName, desktopLabel
 
 	// Apply polished Windows-like configuration for LXQt on launch.
 	if strings.EqualFold(preset.Label, "LXQt") {
-		_ = r.configureLXQtWindowsLike(ctx, name)
+		_ = r.configureLXQtLayout(ctx, name, layout)
 	}
 
 	args := []string{
@@ -267,18 +261,50 @@ func (r *Runtime) LaunchDesktop(ctx context.Context, containerName, desktopLabel
 	return nil
 }
 
-// configureLXQtWindowsLike writes a clean Windows-like bottom taskbar and dark theme config
-// for LXQt inside the container (~/.config/lxqt/).
-func (r *Runtime) configureLXQtWindowsLike(ctx context.Context, containerName string) error {
-	script := `set -e
+// configureLXQtLayout writes a WinXP-like or Win7-like bottom taskbar, theme,
+// and the embedded SamContainer SVG wallpaper for LXQt inside the container.
+func (r *Runtime) configureLXQtLayout(ctx context.Context, containerName, layout string) error {
+	// Write the SVG wallpaper directly via stdin to avoid shell escaping issues.
+	writeWp := exec.CommandContext(ctx, r.binary(), "exec", "-i", containerName, "sh", "-c", `mkdir -p "$HOME/.config/lxqt" && cat > "$HOME/.config/lxqt/wallpaper.svg"`)
+	writeWp.Stdin = bytes.NewReader(assets.WallpaperSVG)
+	_ = writeWp.Run()
+
+	isWin7 := strings.EqualFold(strings.TrimSpace(layout), "Win7")
+
+	lxqtTheme := "light"
+	iconTheme := "Papirus"
+	panelBg := `@Variant(\0\0\0\x43\0\xff\xff\x24\x24\x5e\x5e\xdb\xdb\0\0)`
+	panelSize := 36
+	iconSize := 22
+	opacity := 100
+	buttonStyle := "IconText"
+	buttonWidth := 160
+	grouping := "false"
+	menuText := "Iniciar"
+
+	if isWin7 {
+		lxqtTheme = "dark"
+		iconTheme = "Papirus-Dark"
+		panelBg = `@Variant(\0\0\0\x43\0\xff\xff\x16\x16\x1a\x1a\x21\x21\0\0)`
+		panelSize = 44
+		iconSize = 28
+		opacity = 90
+		buttonStyle = "Icon"
+		buttonWidth = 52
+		grouping = "true"
+		menuText = "Iniciar"
+	}
+
+	script := fmt.Sprintf(`set -e
 CFG="$HOME/.config/lxqt"
-mkdir -p "$CFG"
+PCMAN="$HOME/.config/pcmanfm-qt/lxqt"
+mkdir -p "$CFG" "$PCMAN"
 
 cat > "$CFG/lxqt.conf" <<'EOF'
 [General]
 __userfile__=true
-theme=dark
-icon_theme=Papirus-Dark
+theme=%s
+icon_theme=%s
 single_click_activate=false
 tool_button_style=ToolButtonTextBesideIcon
 
@@ -294,6 +320,21 @@ __userfile__=true
 window_manager=openbox
 EOF
 
+cat > "$PCMAN/settings.conf" <<EOF
+[Desktop]
+Wallpaper=$HOME/.config/lxqt/wallpaper.svg
+WallpaperMode=zoom
+BgColor=#0f131a
+FgColor=#e2e8f0
+ShadowColor=#000000
+Font="Noto Sans,10,-1,5,50,0,0,0,0,0"
+ShowHidden=false
+SortOrder=ascending
+SortColumn=name
+CellWidth=104
+CellHeight=96
+EOF
+
 cat > "$CFG/panel.conf" <<'EOF'
 [General]
 __userfile__=true
@@ -302,16 +343,16 @@ panels=panel1
 [panel1]
 alignment=0
 animation-duration=0
-background-color=@Variant(\0\0\0\x43\0\xff\xff\x18\x18\x1b\x1b\x20\x20\0\0)
+background-color=%s
 background-image=
 desktop=0
-font-color=@Variant(\0\0\0\x43\0\xff\xff\xec\xec\xef\xef\xf4\xf4\0\0)
+font-color=@Variant(\0\0\0\x43\0\xff\xff\xff\xff\xff\xff\xff\xff\0\0)
 hidable=false
-iconSize=24
+iconSize=%d
 lineCount=1
 lockPanel=true
-opacity=96
-panelSize=42
+opacity=%d
+panelSize=%d
 plugins=mainmenu, quicklaunch, taskbar, tray, statusnotifier, clock
 position=Bottom
 reserve-space=true
@@ -322,7 +363,7 @@ width-percent=true
 
 [mainmenu]
 type=mainmenu
-text=Iniciar
+text=%s
 showText=true
 ownIcon=false
 
@@ -332,10 +373,10 @@ apps\size=0
 
 [taskbar]
 type=taskbar
-buttonStyle=IconText
-buttonWidth=180
+buttonStyle=%s
+buttonWidth=%d
 closeOnMiddleClick=true
-groupingEnabled=true
+groupingEnabled=%s
 showOnlyCurrentScreenTasks=false
 
 [tray]
@@ -350,7 +391,8 @@ formatType=short-timeonly
 showDate=true
 dateFormatType=iso
 EOF
-`
+`, lxqtTheme, iconTheme, panelBg, iconSize, opacity, panelSize, menuText, buttonStyle, buttonWidth, grouping)
+
 	_, err := r.Run(ctx, "exec", containerName, "sh", "-c", script)
 	return err
 }

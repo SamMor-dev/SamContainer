@@ -21,6 +21,7 @@ import (
 	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
 
+	"samcontainer/internal/assets"
 	"samcontainer/internal/engine"
 )
 
@@ -52,10 +53,14 @@ var (
 
 // Run starts the polished minimalist Fyne v2 interface for SamContainer.
 func Run() error {
+	logoRes := fyne.NewStaticResource("samcontainer.svg", assets.LogoSVG)
+
 	a := app.New()
+	a.SetIcon(logoRes)
 	a.Settings().SetTheme(minimalDarkTheme{})
 
 	w := a.NewWindow("SamContainer")
+	w.SetIcon(logoRes)
 	w.Resize(fyne.NewSize(860, 540))
 
 	rt := engine.NewRuntime()
@@ -267,66 +272,72 @@ func Run() error {
 	}
 
 	openDesktopDialog := func(containerName string) {
-		labels := make([]string, 0, len(engine.DesktopPresets))
-		for _, p := range engine.DesktopPresets {
-			if p.Package != "" {
-				labels = append(labels, p.Label)
-			}
-		}
-		sel := widget.NewSelect(labels, nil)
-		sel.SetSelected("LXQt")
+		layoutSel := widget.NewSelect(engine.LXQtLayouts, nil)
+		layoutSel.SetSelected("WinXP")
 
-		installFirst := widget.NewCheck("Instalar interface se ainda não estiver instalada", nil)
+		layoutHint := canvas.NewText("WinXP: barra azul clássica (36px), janelas sem agrupar.", colMuted)
+		layoutHint.TextSize = 11
+		layoutSel.OnChanged = func(choice string) {
+			if choice == "Win7" {
+				layoutHint.Text = "Win7: barra escura translúcida (44px), superbar agrupada."
+			} else {
+				layoutHint.Text = "WinXP: barra azul clássica (36px), janelas sem agrupar."
+			}
+			layoutHint.Refresh()
+		}
+
+		installFirst := widget.NewCheck("Instalar LXQt se ainda não estiver instalado", nil)
 		installFirst.SetChecked(false)
 
 		content := container.NewVBox(
-			widget.NewLabel("Escolha a interface gráfica"),
-			sel,
+			widget.NewLabel("Estilo da barra de tarefas (LXQt)"),
+			layoutSel,
+			layoutHint,
 			installFirst,
 		)
 
-		d := dialog.NewCustomConfirm(fmt.Sprintf("Desktop - %s", containerName), "Iniciar", "Cancelar", content, func(ok bool) {
+		d := dialog.NewCustomConfirm(fmt.Sprintf("Desktop LXQt - %s", containerName), "Iniciar", "Cancelar", content, func(ok bool) {
 			if !ok {
 				return
 			}
-			choice := sel.Selected
+			selectedLayout := layoutSel.Selected
 			doInstall := installFirst.Checked
 			go func() {
 				if doInstall {
 					fyne.Do(func() {
-						setStatus(fmt.Sprintf("Instalando %s em %s...", choice, containerName), colCreated)
+						setStatus(fmt.Sprintf("Instalando LXQt em %s...", containerName), colCreated)
 					})
-					if err := rt.InstallDesktopWithProgress(ctx, containerName, choice, func(line string) {
+					if err := rt.InstallDesktopWithProgress(ctx, containerName, "LXQt", func(line string) {
 						if len(line) > 72 {
 							line = line[:69] + "..."
 						}
 						fyne.Do(func() {
-							setStatus(fmt.Sprintf("%s: %s", choice, line), colCreated)
+							setStatus(fmt.Sprintf("LXQt: %s", line), colCreated)
 						})
 					}); err != nil {
 						fyne.Do(func() {
-							setStatus("Falha ao instalar desktop", colStopped)
+							setStatus("Falha ao instalar LXQt", colStopped)
 							dialog.ShowError(err, w)
 						})
 						return
 					}
 				}
 				fyne.Do(func() {
-					setStatus(fmt.Sprintf("Iniciando %s em %s...", choice, containerName), colAccent)
+					setStatus(fmt.Sprintf("Iniciando LXQt (%s) em %s...", selectedLayout, containerName), colAccent)
 				})
-				if err := rt.LaunchDesktop(ctx, containerName, choice); err != nil {
+				if err := rt.LaunchDesktopWithLayout(ctx, containerName, "LXQt", selectedLayout); err != nil {
 					fyne.Do(func() {
-						setStatus("Falha ao iniciar desktop", colStopped)
+						setStatus("Falha ao iniciar LXQt", colStopped)
 						dialog.ShowError(err, w)
 					})
 					return
 				}
 				fyne.Do(func() {
-					setStatus(fmt.Sprintf("Desktop %s iniciado em %s", choice, containerName), colRunning)
+					setStatus(fmt.Sprintf("LXQt (%s) iniciado em %s", selectedLayout, containerName), colRunning)
 				})
 			}()
 		}, w)
-		d.Resize(fyne.NewSize(420, 220))
+		d.Resize(fyne.NewSize(460, 240))
 		d.Show()
 	}
 
@@ -443,12 +454,18 @@ func Run() error {
 			return container.NewStack(bg, inner)
 		}
 
+		aboutLogo := canvas.NewImageFromResource(logoRes)
+		aboutLogo.FillMode = canvas.ImageFillContain
+		aboutLogo.SetMinSize(fyne.NewSize(52, 52))
+
 		headerTitle := canvas.NewText("SamContainer "+appVersion, colText)
 		headerTitle.TextStyle = fyne.TextStyle{Bold: true}
 		headerTitle.TextSize = 18
 
 		headerSub := canvas.NewText("Alternativa clean-room, minimalista e permissiva ao Distrobox.", colMuted)
 		headerSub.TextSize = 12
+
+		aboutHeader := container.NewHBox(aboutLogo, container.NewVBox(headerTitle, headerSub))
 
 		integrity := widget.NewLabel("Licença MIT - (c) 2026 Sam Moreno\nImplementação original em Go, sem scripts ou código copiado de projetos GPL/LGPL.")
 		integrity.Wrapping = fyne.TextWrapWord
@@ -460,8 +477,7 @@ func Run() error {
 		)
 
 		body := container.NewVBox(
-			headerTitle,
-			headerSub,
+			aboutHeader,
 			widget.NewSeparator(),
 			integrity,
 			widget.NewLabel("Créditos e Atribuições Open Source"),
@@ -658,11 +674,15 @@ func Run() error {
 	)
 	list.HideSeparators = true
 
+	headerLogo := canvas.NewImageFromResource(logoRes)
+	headerLogo.FillMode = canvas.ImageFillContain
+	headerLogo.SetMinSize(fyne.NewSize(36, 36))
+
 	title := canvas.NewText("SamContainer", colText)
 	title.TextStyle = fyne.TextStyle{Bold: true}
 	title.TextSize = 20
 
-	titleBlock := container.NewVBox(title, counterText)
+	titleBlock := container.NewHBox(headerLogo, container.NewVBox(title, counterText))
 
 	aboutBtn := widget.NewButtonWithIcon("", theme.InfoIcon(), openAboutDialog)
 	aboutBtn.Importance = widget.LowImportance

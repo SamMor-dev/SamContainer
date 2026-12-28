@@ -136,24 +136,32 @@ func run(ctx context.Context, args []string) error {
 		return nil
 
 	case "desktop":
-		if len(args) != 4 {
-			return fmt.Errorf("usage: samcontainer desktop <container> <install|launch> <LXQt|MATE|Openbox>")
+		if len(args) < 3 || len(args) > 5 {
+			return fmt.Errorf("usage: samcontainer desktop <container> <install|launch> [LXQt] [WinXP|Win7]")
+		}
+		desktop := "LXQt"
+		if len(args) >= 4 {
+			desktop = args[3]
+		}
+		layout := "WinXP"
+		if len(args) == 5 {
+			layout = args[4]
 		}
 		switch args[2] {
 		case "install":
-			if err := rt.InstallDesktop(ctx, args[1], args[3]); err != nil {
+			if err := rt.InstallDesktop(ctx, args[1], desktop); err != nil {
 				return err
 			}
-			fmt.Printf("installed %s in %s\n", args[3], args[1])
+			fmt.Printf("installed %s in %s\n", desktop, args[1])
 			return nil
 		case "launch":
-			if err := rt.LaunchDesktop(ctx, args[1], args[3]); err != nil {
+			if err := rt.LaunchDesktopWithLayout(ctx, args[1], desktop, layout); err != nil {
 				return err
 			}
-			fmt.Printf("launched %s in %s\n", args[3], args[1])
+			fmt.Printf("launched %s (%s) in %s\n", desktop, layout, args[1])
 			return nil
 		default:
-			return fmt.Errorf("usage: samcontainer desktop <container> <install|launch> <LXQt|MATE|Openbox>")
+			return fmt.Errorf("usage: samcontainer desktop <container> <install|launch> [LXQt] [WinXP|Win7]")
 		}
 
 	case "tui":
